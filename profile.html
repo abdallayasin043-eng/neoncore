@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CORE | الملف الشخصي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #00f2ff; --accent: #7000ff; --bg: #05070a; 
+            --card: rgba(255, 255, 255, 0.03); --border: rgba(0, 242, 255, 0.2); 
+            --glow: 0 0 15px rgba(0, 242, 255, 0.3);
+            --danger: #ff3d71;
+        }
+
+        body { 
+            margin: 0; background-color: var(--bg); color: white; 
+            font-family: 'Cairo', sans-serif; padding: 15px; padding-bottom: 120px;
+        }
+
+        .profile-card {
+            background: linear-gradient(145deg, #0f121d 0%, #05070a 100%);
+            border-radius: 30px; padding: 30px 25px; text-align: center;
+            border: 1px solid var(--border); margin-bottom: 25px;
+            box-shadow: var(--glow);
+        }
+
+        .user-icon {
+            width: 70px; height: 70px; 
+            background: linear-gradient(45deg, var(--accent), var(--primary)); 
+            border-radius: 50%; margin: 0 auto 15px; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 30px; box-shadow: 0 0 20px rgba(112, 0, 255, 0.4);
+        }
+
+        .search-box-container {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 20px; border-radius: 25px; margin-bottom: 20px;
+        }
+        
+        .search-input {
+            width: 100%; background: #080a0f; border: 1px solid var(--border);
+            padding: 15px; border-radius: 15px; color: white;
+            outline: none; font-size: 14px; box-sizing: border-box;
+            text-align: right; font-family: 'Cairo';
+        }
+
+        select {
+            width: 100%; background: #0f121d; color: white; border: 1px solid var(--border);
+            padding: 15px; border-radius: 15px; font-size: 15px; outline: none;
+            cursor: pointer; margin-top: 10px; font-family: 'Cairo';
+        }
+
+        .menu-item {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 18px; border-radius: 20px; display: flex;
+            align-items: center; justify-content: space-between;
+            margin-bottom: 12px; text-decoration: none; color: white;
+            transition: 0.3s;
+        }
+
+        .logout-btn {
+            background: rgba(255, 61, 113, 0.1); 
+            border: 1px solid var(--danger);
+            color: var(--danger); padding: 18px; border-radius: 20px;
+            text-align: center; font-weight: bold; cursor: pointer;
+            margin-top: 20px; transition: 0.3s;
+        }
+
+        .nav-dock {
+            position: fixed; bottom: 15px; left: 15px; right: 15px;
+            background: rgba(10, 15, 25, 0.95); backdrop-filter: blur(20px);
+            display: flex; justify-content: space-around; padding: 15px 5px;
+            border-radius: 25px; border: 1px solid var(--primary); z-index: 1000;
+        }
+        .nav-item { text-decoration: none; color: #4a5568; font-size: 20px; flex: 1; text-align: center; }
+        .nav-item.active { color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="profile-card">
+        <div class="user-icon">
+            <i class="fas fa-user-shield"></i>
+        </div>
+        <h3 id="user-display-name">تحميل البيانات...</h3>
+        <p id="user-display-id" style="color: var(--primary); font-family: monospace; font-size: 12px; font-weight: bold;">ID: --------</p>
+    </div>
+
+    <div class="search-box-container">
+        <label style="font-size: 12px; color: var(--primary); margin-bottom: 12px; display: block; font-weight: bold;">
+            <i class="fas fa-globe"></i> اختيار الموقع العالمي
+        </label>
+        <input type="text" id="countrySearch" class="search-input" placeholder="بحث عن الدولة..." onkeyup="filterCountries()">
+        <select id="country-select" onchange="saveCountry()">
+            <option value="">-- اختر الدولة --</option>
+            <optgroup label="الدول العربية">
+                <option value="SA">🇸🇦 السعودية</option>
+                <option value="AE">🇦🇪 الإمارات</option>
+                <option value="KW">🇰🇼 الكويت</option>
+                <option value="QA">🇶🇦 قطر</option>
+                <option value="OM">🇴🇲 سلطنة عمان</option>
+                <option value="BH">🇧🇭 البحرين</option>
+                <option value="EG">🇪🇬 مصر</option>
+                <option value="IQ">🇮🇶 العراق</option>
+                <option value="JO">🇯🇴 الأردن</option>
+                <option value="LB">🇱🇧 لبنان</option>
+                <option value="SY">🇸🇾 سوريا</option>
+                <option value="PS">🇵🇸 فلسطين</option>
+                <option value="YE">🇾🇪 اليمن</option>
+                <option value="LY">🇱🇾 ليبيا</option>
+                <option value="SD">🇸🇩 السودان</option>
+                <option value="MA">🇲🇦 المغرب</option>
+                <option value="DZ">🇩🇿 الجزائر</option>
+                <option value="TN">🇹🇳 تونس</option>
+                <option value="MR">🇲🇷 موريتانيا</option>
+                <option value="SO">🇸🇴 الصومال</option>
+                <option value="DJ">🇩🇯 جيبوتي</option>
+                <option value="KM">🇰🇲 جزر القمر</option>
+            </optgroup>
+            <optgroup label="الدول الأوروبية">
+                <option value="GB">🇬🇧 بريطانيا</option>
+                <option value="DE">🇩🇪 ألمانيا</option>
+                <option value="FR">🇫🇷 فرنسا</option>
+                <option value="IT">🇮🇹 إيطاليا</option>
+                <option value="ES">🇪🇸 إسبانيا</option>
+                <option value="TR">🇹🇷 تركيا</option>
+                <option value="NL">🇳🇱 هولندا</option>
+                <option value="CH">🇨🇭 سويسرا</option>
+                <option value="SE">🇸🇪 السويد</option>
+                <option value="NO">🇳🇴 النرويج</option>
+                <option value="DK">🇩🇰 الدنمارك</option>
+                <option value="FI">🇫🇮 فنلندا</option>
+                <option value="BE">🇧🇪 بلجيكا</option>
+                <option value="AT">🇦🇹 النمسا</option>
+                <option value="PT">🇵🇹 البرتغال</option>
+                <option value="GR">🇬🇷 اليونان</option>
+                <option value="IE">🇮🇪 أيرلندا</option>
+                <option value="PL">🇵🇱 بولندا</option>
+                <option value="UA">🇺🇦 أوكرانيا</option>
+                <option value="RU">🇷🇺 روسيا</option>
+            </optgroup>
+            <optgroup label="بقية العالم">
+                <option value="US">🇺🇸 الولايات المتحدة</option>
+                <option value="CA">🇨🇦 كندا</option>
+                <option value="CN">🇨🇳 الصين</option>
+                <option value="JP">🇯🇵 اليابان</option>
+                <option value="KR">🇰🇷 كوريا الجنوبية</option>
+                <option value="KP">🇰🇵 كوريا الشمالية</option>
+                <option value="IN">🇮🇳 الهند</option>
+                <option value="BR">🇧🇷 البرازيل</option>
+                <option value="AU">🇦🇺 أستراليا</option>
+                <option value="MY">🇲🇾 ماليزيا</option>
+                <option value="ID">🇮🇩 إندونيسيا</option>
+                <option value="SG">🇸🇬 سنغافورة</option>
+            </optgroup>
+        </select>
+    </div>
+
+    <div class="menu-group">
+        <a href="kyc.html" class="menu-item">
+            <div style="display: flex; align-items: center; gap: 15px;"><i class="fas fa-id-card" style="color: var(--primary);"></i> <span>التوثيق العالمي (KYC)</span></div>
+            <i class="fas fa-chevron-left"></i>
+        </a>
+
+        <div class="menu-item" onclick="setPayPassword()" style="cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 15px;"><i class="fas fa-lock" style="color: #ffb800;"></i> <span>كلمة مرور الدفع</span></div>
+            <span id="pay-pass-status" style="font-size: 11px; color: #888;">إعداد الآن <i class="fas fa-chevron-left"></i></span>
+        </div>
+        
+        <div class="logout-btn" onclick="handleLogout()">
+            <i class="fas fa-sign-out-alt" style="margin-left: 10px;"></i> تسجيل الخروج
+        </div>
+    </div>
+
+    <div class="nav-dock">
+        <a href="dashboard.html" class="nav-item"><i class="fas fa-grip"></i></a>
+        <a href="plans.html" class="nav-item"><i class="fas fa-bolt-lightning"></i></a>
+        <a href="tasks.html" class="nav-item"><i class="fas fa-microchip"></i></a>
+        <a href="profile.html" class="nav-item active"><i class="fas fa-circle-user"></i></a>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMseNDB6Xnw5_L0LUnLK_YAt3qtI1vylg",
+            authDomain: "neoncore-d4c25.firebaseapp.com",
+            databaseURL: "https://neoncore-d4c25-default-rtdb.firebaseio.com",
+            projectId: "neoncore-d4c25",
+            storageBucket: "neoncore-d4c25.firebasestorage.app",
+            messagingSenderId: "995415836189",
+            appId: "1:995415836189:web:62a7cbee833d3f05cba8f4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const uid = localStorage.getItem('userId');
+
+        if(uid) {
+            db.ref('users/' + uid).on('value', (snapshot) => {
+                const data = snapshot.val();
+                if(data) {
+                    document.getElementById('user-display-name').innerText = data.full_name || "مستخدم جديد";
+                    document.getElementById('user-display-id').innerText = "ID: " + uid.substring(0, 10).toUpperCase();
+                    
+                    if(data.payment_password) {
+                        document.getElementById('pay-pass-status').innerText = "تم الضبط ✓";
+                        document.getElementById('pay-pass-status').style.color = "#00ff96";
+                    }
+                }
+            });
+        }
+
+        window.setPayPassword = function() {
+            const pass = prompt("أدخل كلمة مرور دفع مكونة من 6 أرقام:");
+            if(pass && pass.length === 6 && !isNaN(pass)) {
+                db.ref('users/' + uid).update({ payment_password: pass })
+                  .then(() => alert("✅ تم حفظ كلمة السر بنجاح"));
+            } else {
+                alert("❌ يرجى إدخال 6 أرقام فقط!");
+            }
+        };
+
+        function handleLogout() {
+            if(confirm("هل تريد تسجيل الخروج فعلاً؟")) {
+                localStorage.removeItem('userId');
+                window.location.href = 'login.html';
+            }
+        }
+
+        function filterCountries() {
+            let input = document.getElementById('countrySearch').value.toUpperCase();
+            let select = document.getElementById('country-select');
+            let options = select.getElementsByTagName('option');
+            for (let i = 0; i < options.length; i++) {
+                // الفلترة تعمل حتى على أسماء المجموعات
+                if(options[i].value !== "") {
+                    options[i].style.display = options[i].text.toUpperCase().includes(input) ? "" : "none";
+                }
+            }
+        }
+
+        function saveCountry() { localStorage.setItem('userCountry', document.getElementById('country-select').value); }
+        
+        window.onload = function() {
+            const saved = localStorage.getItem('userCountry');
+            if(saved) document.getElementById('country-select').value = saved;
+        };
+    </script>
+</body>
+</html>

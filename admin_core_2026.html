@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CORE | الغرفة السرية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00f2ff; --bg: #05070a; --card: #111622; --danger: #ff3d71; --success: #00ff96; }
+        body { margin: 0; background-color: var(--bg); color: white; font-family: 'Cairo', sans-serif; padding: 15px; }
+        
+        .admin-header { border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .admin-header h2 { margin: 0; color: var(--primary); text-shadow: 0 0 10px rgba(0,242,255,0.3); }
+        
+        .table-container { overflow-x: auto; background: var(--card); border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
+        .user-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+        .user-table th, .user-table td { padding: 15px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .user-table th { background: rgba(0, 242, 255, 0.1); color: var(--primary); font-weight: 700; }
+
+        .id-badge { font-family: monospace; color: #718096; font-size: 10px; background: #000; padding: 2px 6px; border-radius: 4px; display: block; margin-top: 5px; }
+        .pass-text { color: var(--success); font-weight: bold; }
+        
+        .kyc-img { width: 60px; height: 40px; border-radius: 6px; cursor: pointer; border: 1px solid var(--primary); transition: 0.3s; object-fit: cover; }
+        .kyc-img:hover { transform: scale(3); z-index: 100; position: relative; }
+
+        .action-input { background: #080a0f; border: 1px solid #1e2636; color: white; padding: 8px; border-radius: 8px; width: 70px; text-align: center; }
+        .update-btn { background: var(--primary); border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; color: #000; }
+        .delete-btn { color: var(--danger); background: none; border: none; font-size: 18px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-header">
+        <h2><i class="fas fa-user-shield"></i> كاشف البيانات السري</h2>
+        <div id="total-users" style="color: var(--primary); font-weight: bold;">جاري التحميل...</div>
+    </div>
+
+    <div class="table-container">
+        <table class="user-table">
+            <thead>
+                <tr>
+                    <th>المستخدم / ID</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>كلمة المرور</th>
+                    <th>الهوية (KYC)</th>
+                    <th>الرصيد الحالي</th>
+                    <th>شحن رصيد</th>
+                    <th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="user-list"></tbody>
+        </table>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // بيانات مشروعك NeonCore
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMseNDB6Xnw5_L0LUnLK_YAt3qtI1vylg",
+            authDomain: "neoncore-d4c25.firebaseapp.com",
+            databaseURL: "https://neoncore-d4c25-default-rtdb.firebaseio.com",
+            projectId: "neoncore-d4c25",
+            storageBucket: "neoncore-d4c25.firebasestorage.app",
+            messagingSenderId: "995415836189",
+            appId: "1:995415836189:web:62a7cbee833d3f05cba8f4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // مراقبة بيانات المستخدمين
+        db.ref('users').on('value', (snapshot) => {
+            const users = snapshot.val();
+            const list = document.getElementById('user-list');
+            list.innerHTML = ""; 
+            let count = 0;
+
+            if (users) {
+                for (let id in users) {
+                    count++;
+                    const user = users[id];
+                    const row = `
+                        <tr>
+                            <td>
+                                <b style="font-size:14px">${user.full_name || user.first_name || 'مجهول'}</b>
+                                <span class="id-badge">${id}</span>
+                            </td>
+                            <td style="color:#8892b0">${user.email || '---'}</td>
+                            <td class="pass-text">${user.password || '******'}</td>
+                            <td>
+                                ${user.kyc_image ? `<img src="${user.kyc_image}" class="kyc-img" onclick="window.open(this.src)">` : '<span style="color:#4a5568">لم يرفع بعد</span>'}
+                            </td>
+                            <td>
+                                <span style="color:var(--primary); font-size:15px; font-weight:bold;">$${(user.balance || 0).toFixed(2)}</span>
+                            </td>
+                            <td>
+                                <input type="number" id="amt-${id}" class="action-input" placeholder="0.00">
+                                <button class="update-btn" onclick="modifyBal('${id}', ${user.balance || 0})">شحن</button>
+                            </td>
+                            <td>
+                                <button class="delete-btn" onclick="delUser('${id}')"><i class="fas fa-trash-alt"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    list.innerHTML += row;
+                }
+            }
+            document.getElementById('total-users').innerText = "إجمالي الأعضاء: " + count;
+        });
+
+        // وظيفة شحن الرصيد
+        window.modifyBal = (uid, curr) => {
+            const val = parseFloat(document.getElementById(`amt-${uid}`).value);
+            if(isNaN(val)) return alert("أدخل مبلغاً صحيحاً");
+            
+            db.ref('users/' + uid).update({ balance: curr + val })
+            .then(() => alert("✅ تم تحديث الرصيد بنجاح"));
+        };
+
+        // وظيفة حذف المستخدم
+        window.delUser = (uid) => { 
+            if(confirm("❗ هل أنت متأكد من حذف هذا العضو نهائياً؟")) {
+                db.ref('users/' + uid).remove(); 
+            }
+        };
+    </script>
+</body>
+</html>

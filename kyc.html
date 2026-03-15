@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>توثيق الحساب | NEON CORE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05070a;
+            --card: #111622;
+            --cyan: #00f2ff;
+            --btn-grad: linear-gradient(90deg, #7000ff 0%, #00f2ff 100%);
+        }
+        body { margin: 0; background-color: var(--bg); color: #fff; font-family: 'Cairo', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { width: 95%; max-width: 420px; background: var(--card); padding: 35px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.05); text-align: center; }
+        h2 { color: var(--cyan); font-weight: 900; margin-bottom: 30px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .field { flex: 1; text-align: right; }
+        label { display: block; font-size: 12px; color: #718096; margin-bottom: 8px; }
+        input { width: 100%; background: #080a0f; border: 1px solid #1c222d; padding: 15px; border-radius: 15px; color: #fff; text-align: right; outline: none; }
+        .upload-area { background: #080a0f; border: 1px dashed #3a465d; border-radius: 20px; padding: 25px; margin-bottom: 15px; cursor: pointer; }
+        .cam-icon { width: 45px; margin-bottom: 10px; opacity: 0.8; filter: drop-shadow(0 0 5px var(--cyan)); }
+        .submit-btn { width: 100%; padding: 18px; border: none; border-radius: 20px; background: var(--btn-grad); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer; margin-top: 15px; box-shadow: 0 10px 20px rgba(112, 0, 255, 0.2); }
+        .submit-btn:disabled { opacity: 0.5; cursor: wait; }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>إثبات ملكية الحساب</h2>
+
+    <div class="input-group">
+        <div class="field">
+            <label>الاسم الأول</label>
+            <input type="text" id="fName" placeholder="محمد">
+        </div>
+        <div class="field">
+            <label>الكنية (اللقب)</label>
+            <input type="text" id="lName" placeholder="الأحمد">
+        </div>
+    </div>
+
+    <div class="field" style="margin-bottom: 25px;">
+        <label>الرقم الوطني / رقم الهوية</label>
+        <input type="text" id="idNum" placeholder="0000000000">
+    </div>
+
+    <div class="upload-area" onclick="document.getElementById('file1').click()">
+        <img src="https://cdn-icons-png.flaticon.com/512/685/685655.png" class="cam-icon">
+        <p id="t1" style="margin:0; font-size:13px; color:#cbd5e0;">رفع الوجه الأمامي للهوية</p>
+        <input type="file" id="file1" accept="image/*">
+    </div>
+
+    <div class="upload-area" onclick="document.getElementById('file2').click()">
+        <img src="https://cdn-icons-png.flaticon.com/512/685/685655.png" class="cam-icon">
+        <p id="t2" style="margin:0; font-size:13px; color:#cbd5e0;">رفع الوجه الخلفي للهوية</p>
+        <input type="file" id="file2" accept="image/*">
+    </div>
+
+    <button class="submit-btn" id="submitBtn">إرسال وتوثيق الحساب</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCMseNDB6Xnw5_L0LUnLK_YAt3qtI1vylg",
+        authDomain: "neoncore-d4c25.firebaseapp.com",
+        databaseURL: "https://neoncore-d4c25-default-rtdb.firebaseio.com",
+        projectId: "neoncore-d4c25",
+        storageBucket: "neoncore-d4c25.firebasestorage.app",
+        messagingSenderId: "995415836189",
+        appId: "1:995415836189:web:62a7cbee833d3f05cba8f4"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    document.getElementById('file1').onchange = function() { document.getElementById('t1').innerText = "✅ الوجه الأمامي جاهز"; };
+    document.getElementById('file2').onchange = function() { document.getElementById('t2').innerText = "✅ الوجه الخلفي جاهز"; };
+
+    document.getElementById('submitBtn').onclick = async function() {
+        const uid = localStorage.getItem('userId');
+        const file1 = document.getElementById('file1').files[0];
+        const btn = this;
+
+        if(!uid) return alert("⚠️ سجل دخولك أولاً!");
+        if(!file1) return alert("⚠️ يرجى رفع صورة الهوية");
+
+        btn.disabled = true;
+        btn.innerText = "جاري الرفع والتوثيق... ⏳";
+
+        try {
+            // رفع الصورة إلى Storage
+            const fileRef = storage.ref('kyc/' + uid + '_id');
+            await fileRef.put(file1);
+            const imageUrl = await fileRef.getDownloadURL();
+
+            // تحديث بيانات المستخدم في Database
+            await db.ref('users/' + uid).update({
+                full_name: document.getElementById('fName').value + " " + document.getElementById('lName').value,
+                id_card_num: document.getElementById('idNum').value,
+                kyc_image: imageUrl,
+                kyc_status: "pending" // قيد المراجعة لتظهر في الأدمن
+            });
+
+            alert("✅ تم إرسال طلب التوثيق بنجاح! سيتم مراجعته.");
+            window.location.href = "dashboard.html";
+
+        } catch (e) {
+            alert("❌ خطأ: " + e.message);
+            btn.disabled = false;
+            btn.innerText = "إرسال وتوثيق الحساب";
+        }
+    };
+</script>
+</body>
+</html>

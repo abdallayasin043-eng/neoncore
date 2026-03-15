@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CORE | سحب آمن</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <style>
+        :root {
+            --primary: #00f2ff; --accent: #7000ff; --bg: #05070a;
+            --card: #10141d; --danger: #ff3d71; --success: #00ff96; --border: rgba(0, 242, 255, 0.2);
+        }
+
+        body { 
+            margin: 0; background-color: var(--bg); color: white; 
+            font-family: 'Cairo', sans-serif; padding: 20px; padding-bottom: 50px;
+        }
+
+        .header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .back-btn { color: white; text-decoration: none; font-size: 20px; }
+
+        .withdraw-card {
+            background: var(--card); border-radius: 30px; padding: 25px;
+            border: 1px solid var(--border); box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+        }
+
+        .balance-container {
+            background: linear-gradient(145deg, rgba(112,0,255,0.1), rgba(0,242,255,0.05));
+            border-radius: 20px; padding: 20px; margin-bottom: 25px; border: 1px solid rgba(112, 0, 255, 0.2);
+        }
+
+        .input-group { margin-bottom: 18px; }
+        .input-group label { display: block; font-size: 12px; color: #8892b0; margin-bottom: 8px; font-weight: bold; }
+        
+        .field-wrapper { position: relative; display: flex; align-items: center; }
+        .field-wrapper input { 
+            width: 100%; background: #080a0f; border: 1px solid #1c222d; padding: 16px; 
+            border-radius: 15px; color: white; outline: none; transition: 0.3s; font-size: 14px; text-align: left;
+        }
+        .field-wrapper input::placeholder { text-align: right; }
+        .field-wrapper input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,242,255,0.2); }
+
+        .qr-icon { position: absolute; left: 15px; color: var(--primary); font-size: 20px; cursor: pointer; }
+
+        .withdraw-btn {
+            width: 100%; padding: 18px; border: none; border-radius: 15px;
+            background: linear-gradient(45deg, var(--accent), var(--primary));
+            color: white; font-weight: 900; cursor: pointer; font-size: 16px;
+            box-shadow: 0 5px 20px rgba(112, 0, 255, 0.3); margin-top: 10px; font-family: 'Cairo';
+        }
+        .withdraw-btn:disabled { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; }
+
+        #scanner-container {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 9999; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #video { width: 85%; max-width: 400px; border-radius: 25px; border: 2px solid var(--primary); box-shadow: 0 0 30px var(--primary); }
+
+        .lock-box {
+            font-size: 11px; background: rgba(255, 61, 113, 0.1); color: #ff8fa3;
+            padding: 12px; border-radius: 12px; margin-bottom: 15px; border: 1px solid rgba(255, 61, 113, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="dashboard.html" class="back-btn"><i class="fas fa-chevron-right"></i></a>
+        <h3 style="margin: 0;">مركز السحب الآمن</h3>
+    </div>
+
+    <div class="withdraw-card">
+        <div class="balance-container">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span style="color: #aaa; font-size: 12px;">إجمالي الرصيد</span>
+                <span id="total-val" style="font-weight: bold; color: var(--primary);">0.00 USDT</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span style="color: #aaa; font-size: 12px;">الأرباح المجمعة</span>
+                <span id="earn-val" style="font-weight: bold; color: var(--success);">0.00 USDT</span>
+            </div>
+        </div>
+
+        <div id="status-msg" class="lock-box">
+            <i class="fas fa-shield-halved"></i> نظام حماية رأس المال نشط (تجميد لمدة 10 أيام للإيداع الجديد).
+        </div>
+
+        <div class="input-group">
+            <label>عنوان المحفظة (USDT - TRC20)</label>
+            <div class="field-wrapper">
+                <input type="text" id="wallet-addr" placeholder="الصق العنوان أو امسح كود QR">
+                <i class="fas fa-qrcode qr-icon" onclick="openScanner()"></i>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>المبلغ المطلوب سحبه</label>
+            <div class="field-wrapper">
+                <input type="number" id="draw-amount" placeholder="0.00">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>كلمة مرور الدفع (6 أرقام)</label>
+            <div class="field-wrapper">
+                <input type="password" id="pay-pass" maxlength="6" placeholder="******" style="letter-spacing: 6px;">
+            </div>
+        </div>
+
+        <button class="withdraw-btn" id="confirmBtn" onclick="executeWithdrawal()">تأكيد عملية السحب</button>
+    </div>
+
+    <div id="scanner-container">
+        <div style="margin-bottom: 30px; text-align: center;">
+            <i class="fas fa-expand-arrows-alt" style="font-size: 40px; color: var(--primary); margin-bottom: 10px;"></i>
+            <p>وجه الكاميرا نحو كود QR المحفظة</p>
+        </div>
+        <video id="video"></video>
+        <button onclick="closeScanner()" style="margin-top: 40px; background: var(--danger); border: none; color: white; padding: 15px 50px; border-radius: 15px; font-weight: bold; font-family: 'Cairo';">إلغاء المسح</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMseNDB6Xnw5_L0LUnLK_YAt3qtI1vylg",
+            authDomain: "neoncore-d4c25.firebaseapp.com",
+            databaseURL: "https://neoncore-d4c25-default-rtdb.firebaseio.com",
+            projectId: "neoncore-d4c25",
+            storageBucket: "neoncore-d4c25.firebasestorage.app",
+            messagingSenderId: "995415836189",
+            appId: "1:995415836189:web:62a7cbee833d3f05cba8f4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const uid = localStorage.getItem('userId');
+        const reader = new ZXing.BrowserQRCodeReader();
+
+        let userData = {};
+
+        // جلب البيانات الحقيقية
+        if(uid) {
+            db.ref('users/' + uid).on('value', (s) => {
+                userData = s.val();
+                if(userData) {
+                    document.getElementById('total-val').innerText = (userData.balance || 0).toFixed(2) + " USDT";
+                    document.getElementById('earn-val').innerText = (userData.earnings || 0).toFixed(2) + " USDT";
+                }
+            });
+        }
+
+        function openScanner() {
+            document.getElementById('scanner-container').style.display = 'flex';
+            reader.decodeFromVideoDevice(undefined, 'video', (res, err) => {
+                if (res) {
+                    document.getElementById('wallet-addr').value = res.text;
+                    closeScanner();
+                }
+            });
+        }
+
+        function closeScanner() {
+            reader.reset();
+            document.getElementById('scanner-container').style.display = 'none';
+        }
+
+        async function executeWithdrawal() {
+            const amt = parseFloat(document.getElementById('draw-amount').value);
+            const pass = document.getElementById('pay-pass').value;
+            const addr = document.getElementById('wallet-addr').value;
+            const btn = document.getElementById('confirmBtn');
+
+            if(!addr || !amt || !pass) return alert("⚠️ أكمل جميع الحقول أولاً!");
+            if(pass !== userData.payment_password) return alert("❌ كلمة مرور الدفع غير صحيحة!");
+            if(amt < 10) return alert("⚠️ الحد الأدنى للسحب هو 10 USDT");
+            if(amt > userData.balance) return alert("❌ الرصيد غير كافٍ!");
+
+            // نظام حماية الـ 10 أيام
+            const joinDate = new Date(userData.joinDate || new Date());
+            const diffDays = Math.floor((new Date() - joinDate) / (1000 * 60 * 60 * 24));
+            
+            if(amt > userData.earnings && diffDays < 10) {
+                alert(`🛡️ نظام حماية رأس المال: \nيمكنك سحب الأرباح فقط (${userData.earnings} USDT) حالياً. \nرأس المال متاح للسحب بعد ${10 - diffDays} أيام.`);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "جاري تأمين المعاملة...";
+
+            try {
+                // تسجيل الطلب في قاعدة البيانات
+                await db.ref('withdraw_requests').push({
+                    userId: uid,
+                    amount: amt,
+                    wallet: addr,
+                    userName: userData.full_name,
+                    status: "pending",
+                    timestamp: new Date().toISOString()
+                });
+
+                // خصم الرصيد
+                await db.ref('users/' + uid).update({
+                    balance: userData.balance - amt
+                });
+
+                alert("✅ تم إرسال طلب السحب بنجاح! سيتم التحقق من المعاملة خلال 24 ساعة.");
+                window.location.href = 'dashboard.html';
+
+            } catch (e) {
+                alert("❌ فشل الطلب: " + e.message);
+                btn.disabled = false;
+                btn.innerText = "تأكيد عملية السحب";
+            }
+        }
+    </script>
+</body>
+</html>

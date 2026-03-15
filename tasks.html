@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CORE | مركز المهام</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00f2ff; --accent: #7000ff; --bg: #05070a; --card: rgba(255, 255, 255, 0.03); --border: rgba(0, 242, 255, 0.2); }
+        body { margin: 0; background-color: var(--bg); color: white; font-family: 'Cairo', sans-serif; padding: 15px; padding-bottom: 120px; }
+        
+        .page-header { text-align: center; margin-bottom: 25px; padding-top: 10px; }
+        .page-header h2 { color: var(--primary); text-shadow: 0 0 10px var(--primary); margin-bottom: 5px; }
+        
+        .status-bar { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 15px; margin-bottom: 20px; display: flex; justify-content: space-around; text-align: center; }
+        .status-item span { display: block; font-size: 11px; color: #8892b0; }
+        .status-item b { color: var(--primary); font-size: 14px; }
+
+        .task-card { 
+            background: linear-gradient(145deg, #0f121d 0%, #05070a 100%); 
+            border-radius: 20px; border: 1px solid var(--border); 
+            padding: 18px; margin-bottom: 15px; 
+            display: flex; align-items: center; justify-content: space-between;
+            transition: 0.3s;
+        }
+        .task-left { display: flex; align-items: center; gap: 15px; }
+        .task-img { 
+            width: 50px; height: 50px; background: rgba(0, 242, 255, 0.05); 
+            border-radius: 12px; display: flex; align-items: center; 
+            justify-content: center; font-size: 22px; color: var(--primary); 
+            border: 1px solid var(--border); 
+        }
+        
+        .btn-action { 
+            background: linear-gradient(45deg, var(--accent), var(--primary)); 
+            border: none; color: white; padding: 12px 25px; 
+            border-radius: 12px; font-weight: 900; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(112, 0, 255, 0.2);
+            font-family: 'Cairo';
+        }
+        .btn-action:disabled { background: #1a1f2e; color: #4a5568; box-shadow: none; cursor: not-allowed; }
+
+        /* شريط التنقل */
+        .nav-dock { position: fixed; bottom: 15px; left: 15px; right: 15px; background: rgba(10, 15, 25, 0.95); backdrop-filter: blur(20px); display: flex; justify-content: space-around; padding: 15px 5px; border-radius: 25px; border: 1px solid var(--primary); z-index: 1000; }
+        .nav-item { text-decoration: none; color: #4a5568; text-align: center; flex: 1; }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 5px; }
+        .nav-item span { font-size: 10px; font-weight: bold; }
+        .nav-item.active { color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="page-header">
+        <h2>مركز العمليات</h2>
+        <p style="font-size: 12px; color: #8892b0;">قم بمعالجة الطلبات لزيادة أرباحك اليومية</p>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <span>المستوى الحالي</span>
+            <b id="user-vip">تحميل...</b>
+        </div>
+        <div class="status-item">
+            <span>المهام المتبقية</span>
+            <b id="task-count">0</b>
+        </div>
+    </div>
+
+    <div id="tasks-list">
+        </div>
+
+    <div class="nav-dock">
+        <a href="dashboard.html" class="nav-item"><i class="fas fa-grip"></i><span>الرئيسية</span></a>
+        <a href="plans.html" class="nav-item"><i class="fas fa-bolt-lightning"></i><span>الباقات</span></a>
+        <a href="tasks.html" class="nav-item active"><i class="fas fa-microchip"></i><span>المهام</span></a>
+        <a href="profile.html" class="nav-item"><i class="fas fa-circle-user"></i><span>حسابي</span></a>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMseNDB6Xnw5_L0LUnLK_YAt3qtI1vylg",
+            authDomain: "neoncore-d4c25.firebaseapp.com",
+            databaseURL: "https://neoncore-d4c25-default-rtdb.firebaseio.com",
+            projectId: "neoncore-d4c25",
+            storageBucket: "neoncore-d4c25.firebasestorage.app",
+            messagingSenderId: "995415836189",
+            appId: "1:995415836189:web:62a7cbee833d3f05cba8f4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const uid = localStorage.getItem('userId');
+
+        // مصفوفة أيقونات المهام بشكل عشوائي لإعطاء طابع احترافي
+        const brands = [
+            { name: "Amazon Order", icon: "fab fa-amazon" },
+            { name: "eBay Task", icon: "fab fa-ebay" },
+            { name: "Shopify Sync", icon: "fab fa-shopify" },
+            { name: "AliExpress Data", icon: "fab fa-alipay" },
+            { name: "Wallmart Process", icon: "fas fa-store" }
+        ];
+
+        if(uid) {
+            db.ref('users/' + uid).on('value', (s) => {
+                const user = s.val();
+                if(!user) return;
+
+                const vip = user.active_plan || "FREE";
+                document.getElementById('user-vip').innerText = vip;
+
+                // إعدادات المهام بناءً على الـ VIP
+                let taskLimit = 0;
+                let reward = 0;
+
+                if(vip === "VIP1") { taskLimit = 5; reward = 0.50; }
+                else if(vip === "VIP2") { taskLimit = 10; reward = 0.80; }
+                else { taskLimit = 0; reward = 0; }
+
+                // حساب المهام المتبقية اليوم (هذا نظام بسيط، يمكن تطويره بمؤقت 24 ساعة)
+                const doneToday = user.tasks_done_today || 0;
+                const remaining = taskLimit - doneToday;
+                document.getElementById('task-count').innerText = remaining > 0 ? remaining : 0;
+
+                renderTasks(remaining, reward);
+            });
+        }
+
+        function renderTasks(count, reward) {
+            const list = document.getElementById('tasks-list');
+            list.innerHTML = "";
+
+            if(count <= 0) {
+                list.innerHTML = `<p style="text-align:center; color:#888; margin-top:50px;">لا توجد مهام متاحة حالياً. <br> قم بترقية باقتك أو انتظر للغد.</p>`;
+                return;
+            }
+
+            for(let i=0; i < count; i++) {
+                const brand = brands[Math.floor(Math.random() * brands.length)];
+                list.innerHTML += `
+                    <div class="task-card">
+                        <div class="task-left">
+                            <div class="task-img"><i class="${brand.icon}"></i></div>
+                            <div>
+                                <h4 style="margin:0; font-size:14px;">${brand.name} #${Math.floor(Math.random()*900)+100}</h4>
+                                <p style="margin:5px 0 0; font-size:12px; color:#00ff96;">+${reward.toFixed(2)} USDT</p>
+                            </div>
+                        </div>
+                        <button class="btn-action" onclick="doTask(this, ${reward})">تنفيذ</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function doTask(btn, amount) {
+            btn.disabled = true;
+            btn.innerText = "جاري المعالجة...";
+
+            try {
+                // تحديث البيانات في Firebase
+                // نستخدم transaction لضمان الدقة في الحسابات المالية
+                await db.ref('users/' + uid).transaction((user) => {
+                    if (user) {
+                        user.balance = (user.balance || 0) + amount;
+                        user.earnings = (user.earnings || 0) + amount;
+                        user.tasks_done_today = (user.tasks_done_today || 0) + 1;
+                    }
+                    return user;
+                });
+                
+                btn.innerText = "تم بنجاح ✓";
+                btn.style.background = "#00ff96";
+                btn.style.color = "#05070a";
+            } catch (e) {
+                alert("خطأ: " + e.message);
+                btn.disabled = false;
+                btn.innerText = "إعادة المحاولة";
+            }
+        }
+    </script>
+</body>
+</html>

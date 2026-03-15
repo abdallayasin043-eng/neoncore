@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CORE | الباقات الذكية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #00f2ff; --accent: #7000ff; --bg: #05070a; --card: rgba(255, 255, 255, 0.03); --border: rgba(0, 242, 255, 0.2); }
+        body { margin: 0; background-color: var(--bg); color: white; font-family: 'Cairo', sans-serif; padding: 15px; padding-bottom: 110px; }
+        
+        h2 { text-align: center; color: var(--primary); text-shadow: 0 0 10px rgba(0,242,255,0.3); margin-top: 20px; }
+
+        .plan-card {
+            background: linear-gradient(145deg, #0f121d, #05070a);
+            border-radius: 25px; border: 1px solid var(--border);
+            padding: 25px; margin-bottom: 20px; position: relative; transition: 0.3s;
+        }
+        .plan-card.active-plan { border-color: #00ff96; box-shadow: 0 0 15px rgba(0,255,150,0.2); }
+        .plan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .plan-title { font-size: 20px; font-weight: 800; color: var(--primary); }
+        .plan-price { font-size: 22px; font-weight: 900; color: #fff; }
+        .plan-features { list-style: none; padding: 0; margin: 15px 0; font-size: 13px; color: #8892b0; }
+        .plan-features li { margin-bottom: 10px; display: flex; align-items: center; }
+        .plan-features i { color: #00ff96; margin-left: 10px; }
+        
+        .buy-btn {
+            width: 100%; background: linear-gradient(45deg, var(--accent), var(--primary));
+            border: none; padding: 15px; border-radius: 15px; color: white;
+            font-weight: 900; cursor: pointer; transition: 0.3s; font-family: 'Cairo';
+        }
+        .buy-btn:disabled { background: #1a1f2e; color: #4a5568; cursor: not-allowed; }
+
+        /* شريط التنقل السفلي */
+        .nav-dock { position: fixed; bottom: 15px; left: 15px; right: 15px; background: rgba(10, 15, 25, 0.95); backdrop-filter: blur(20px); display: flex; justify-content: space-around; padding: 15px 5px; border-radius: 25px; border: 1px solid var(--primary); z-index: 1000; box-shadow: 0 0 15px rgba(0,242,255,0.2); }
+        .nav-item { text-decoration: none; color: #4a5568; text-align: center; flex: 1; transition: 0.3s; }
+        .nav-item i { font-size: 20px; }
+        .nav-item.active { color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+    </style>
+</head>
+<body>
+
+    <h2>مستويات التعدين VIP</h2>
+
+    <div class="plan-card" id="card-VIP1">
+        <div class="plan-header">
+            <span class="plan-title">VIP 1</span>
+            <span class="plan-price">50.00 <small>USDT</small></span>
+        </div>
+        <ul class="plan-features">
+            <li><i class="fas fa-check-circle"></i> ربح يومي: 2.50 USDT</li>
+            <li><i class="fas fa-check-circle"></i> عدد المهام: 5 مهام</li>
+            <li><i class="fas fa-clock"></i> الصلاحية: 365 يوم</li>
+        </ul>
+        <button class="buy-btn" id="btn-VIP1" onclick="buyPlan('VIP1', 50)">تفعيل المستوى</button>
+    </div>
+
+    <div class="plan-card" id="card-VIP2">
+        <div class="plan-header">
+            <span class="plan-title">VIP 2</span>
+            <span class="plan-price">150.00 <small>USDT</small></span>
+        </div>
+        <ul class="plan-features">
+            <li><i class="fas fa-check-circle"></i> ربح يومي: 8.00 USDT</li>
+            <li><i class="fas fa-check-circle"></i> عدد المهام: 10 مهام</li>
+            <li><i class="fas fa-clock"></i> الصلاحية: 365 يوم</li>
+        </ul>
+        <button class="buy-btn" id="btn-VIP2" onclick="buyPlan('VIP2', 150)">تفعيل المستوى</button>
+    </div>
+
+    <div class="nav-dock">
+        <a href="dashboard.html" class="nav-item"><i class="fas fa-grip"></i></a>
+        <a href="plans.html" class="nav-item active"><i class="fas fa-bolt-lightning"></i></a>
+        <a href="tasks.html" class="nav-item"><i class="fas fa-microchip"></i></a>
+        <a href="profile.html" class="nav-item"><i class="fas fa-circle-user"></i></a>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMseNDB6Xnw5_L0LUnLK_YAt3qtI1vylg",
+            authDomain: "neoncore-d4c25.firebaseapp.com",
+            databaseURL: "https://neoncore-d4c25-default-rtdb.firebaseio.com",
+            projectId: "neoncore-d4c25",
+            storageBucket: "neoncore-d4c25.firebasestorage.app",
+            messagingSenderId: "995415836189",
+            appId: "1:995415836189:web:62a7cbee833d3f05cba8f4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const uid = localStorage.getItem('userId');
+
+        let userBalance = 0;
+        let currentPlan = "";
+
+        // جلب رصيد المستخدم وحالته الحالية
+        if(uid) {
+            db.ref('users/' + uid).on('value', (s) => {
+                const data = s.val();
+                if(data) {
+                    userBalance = data.balance || 0;
+                    currentPlan = data.active_plan || "";
+                    
+                    // تحديث شكل الأزرار إذا كان مشتركاً بالفعل
+                    if(currentPlan) {
+                        const activeBtn = document.getElementById('btn-' + currentPlan);
+                        if(activeBtn) {
+                            activeBtn.innerText = "المستوى مفعل حالياً ✅";
+                            activeBtn.disabled = true;
+                            document.getElementById('card-' + currentPlan).classList.add('active-plan');
+                        }
+                    }
+                }
+            });
+        }
+
+        async function buyPlan(planId, price) {
+            if(!uid) return alert("⚠️ يرجى تسجيل الدخول أولاً");
+            
+            if(userBalance < price) {
+                alert("❌ رصيدك الحالي (" + userBalance.toFixed(2) + " USDT) غير كافٍ. يرجى الإيداع أولاً.");
+                return;
+            }
+
+            if(confirm("هل أنت متأكد من تفعيل " + planId + " مقابل " + price + " USDT؟")) {
+                try {
+                    await db.ref('users/' + uid).update({
+                        balance: userBalance - price,
+                        active_plan: planId,
+                        purchase_date: new Date().toISOString()
+                    });
+                    alert("🎉 مبروك! تم تفعيل " + planId + " بنجاح.");
+                } catch (e) {
+                    alert("❌ فشل التفعيل: " + e.message);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
